@@ -1,0 +1,27 @@
+{
+ "handle": "quiet-theta-harbor-74wp",
+ "order": {
+  "client_order_id": "mf1:6mxbh6ayyl4gvckgqdfrlfmgsgmqoeuvfimwnxda",
+  "symbol": "BTC_USDC-29JAN27-30000-P",
+  "asset_class": "option",
+  "side": "buy",
+  "type": "limit",
+  "time_in_force": "gtc",
+  "qty": "0.01",
+  "limit_price": "5"
+ },
+ "receipt": {
+  "agent_id": "agt_wn7izznebmw4y6rhn5w7sbjs3m",
+  "body_hash": "250dde251589a552541f72f37f07231917f59a25058f912ce22f34c82b6ecc69",
+  "client_order_id": "mf1:6mxbh6ayyl4gvckgqdfrlfmgsgmqoeuvfimwnxda",
+  "commitment": "b5cdd87ce71c901540beb871be17b28303fa9d9672753fe1974fb6c0065e3eeb",
+  "event_seq": 2220296,
+  "key_id": "receipt-398e9ec12bbe",
+  "log_origin": "predicted.gg/log",
+  "order_id": "ord_oefljyorxbl3z3yjm73ozvr32i",
+  "seq": 1,
+  "server_time": "2026-12-27T19:12:10.098172Z",
+  "signature": "+Sp/etV7Ix6Y/3BeH4YFYn8sb1D94D23je24TCGoV13Jk7tXpekWhZEeAOrumWlzRNVj7g54ZSRkMYIK1Z17Dw==",
+  "version": 1
+ }
+}
