@@ -108,66 +108,14 @@ def save_state(st):
     json.dump(st, open(STATE_PATH, "w"), indent=1)
 
 
-def close_structure(st, struct, commit8):
-    legs = [dict(l, side=("sell" if l["side"] == "buy" else "buy"))
-            for l in struct["legs"]]
-    st["seq"] += 1
-    body = {"client_order_id": f"mf1.{commit8}.{st['seq']}",
-            "asset_class": "option", "side": "buy", "qty": struct["qty"],
-            "type": "market", "time_in_force": "day", "legs": legs}
-    resp = api("POST", "/v1/orders/combo", body)
-    print("close", struct["underlying"], json.dumps(resp)[:300])
-    return "order" in resp or "id" in resp
-
-
-def tick():
-    commit8 = os.environ["RACE_COMMIT8"]
-    st = load_state()
-    now = datetime.now(timezone.utc)
-    acct = api("GET", "/v1/account")
-    equity = float(acct["equity"])
-    fills = api("GET", "/v1/fills?limit=200").get("items", [])
-    print(f"equity={equity:.2f} fills={len(fills)} "
-          f"structures={len(st['structures'])}")
-    flatten = equity < EQUITY_FLOOR or (DEADLINE - now).total_seconds() < 3 * 3600
-    if flatten:
-        st["structures"] = [s for s in st["structures"]
-                            if not close_structure(st, s, commit8)]
-        save_state(st)
-        return
-    if len(st["structures"]) >= MAX_STRUCTURES:
-        return
-    held = {}
-    for s in st["structures"]:
-        held[s["underlying"]] = held.get(s["underlying"], 0) + 1
-    for underlying, (sym, offset, wing, qty) in BOOK.items():
-        if held.get(underlying, 0) >= 2:
-            continue
-        # second tranche sits a little closer once the first is on
-        off = offset - 0.006 * held.get(underlying, 0)
-        try:
-            px = spot(sym)
-        except Exception as e:  # data hiccup: skip, next tick retries
-            print(underlying, "skip", e)
-            continue
-        expiry = pick_expiry(now.date())
-        legs = condor_legs(underlying, expiry, px, off, wing)
-        if not legs:
-            print(underlying, "no legs", expiry, px)
-            continue
-        st["seq"] += 1
-        body = {"client_order_id": f"mf1.{commit8}.{st['seq']}",
-                "asset_class": "option", "side": "sell", "qty": qty,
-                "type": "market", "time_in_force": "day", "legs": legs}
-        resp = api("POST", "/v1/orders/combo", body)
-        print("open", underlying, expiry, round(px, 2),
-              json.dumps(resp)[:300])
-        if "order" in resp or "id" in resp:
+def place(st, underlying, qty, legs, commit8, opening):
+    """US options go as one atomic combo; Deribit legs go single
+    (combos are US-listed only). Returns True if accepted."""
+    if underlying != "BTC-USD":
+        if place(st, underlying, qty, legs, commit8, opening=True):
             st["structures"].append({"underlying": underlying, "qty": qty,
                                      "legs": legs, "expiry": str(expiry)})
             save_state(st)
-        else:
-            st["seq"] -= 1
     save_state(st)
 
 
